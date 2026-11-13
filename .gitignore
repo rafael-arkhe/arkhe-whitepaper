@@ -1,0 +1,2 @@
+# A global ignore in this environment excludes *.pdf; the whitepaper is the point of this repo.
+!*.pdf
