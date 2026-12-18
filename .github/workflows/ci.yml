@@ -1,0 +1,40 @@
+name: Whitepaper Asset Hygiene
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify-assets:
+    name: Verify whitepaper HTML and PDF assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Verify index.html and PDF integrity
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          html_path = pathlib.Path("index.html")
+          pdf_path = pathlib.Path("arkhe-investor-whitepaper.pdf")
+          assert html_path.is_file() and html_path.stat().st_size > 0, "missing index.html"
+          assert pdf_path.is_file() and pdf_path.stat().st_size > 0, "missing PDF"
+          html = html_path.read_text(encoding="utf-8")
+          assert "<html" in html.lower() and "</html>" in html.lower(), "invalid HTML structure"
+          assert pdf_path.read_bytes().startswith(b"%PDF-"), "invalid PDF header"
+          print("OK: whitepaper HTML and PDF assets verified.")
+          PY
